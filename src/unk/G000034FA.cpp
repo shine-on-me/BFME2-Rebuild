@@ -3,6 +3,7 @@
 // object=G000034FA name-evidence=invented
 // Extents and edges are hypotheses; byte verification alone does not establish original TU boundaries.
 #include <math.h>
+#include <float.h>
 #include "Common/GameType.h"
 #include "Common/Coord3D.h"
 #include "Common/Coord2D.h"
@@ -65,37 +66,215 @@ void Coord2D::normalize()
 	}
 }
 // FUNCTION: BFME2 0x0000383D size=42 name=?IsExactlyEqualTo@Coord2D@@QBE_NABV1@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+bool Coord2D::IsExactlyEqualTo(const Coord2D &that) const
+{
+	return x == that.x && y == that.y;
+}
 // FUNCTION: BFME2 0x0000388A size=41 name=??_0Coord2D@@QAEAAV0@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::operator/=(float s)
+{
+	float inv = 1.0f / s;
+	x *= inv;
+	y *= inv;
+	return *this;
+}
 // FUNCTION: BFME2 0x000038FB size=27 name=?Negate@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::Negate()
+{
+	x = -x;
+	y = -y;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003916 size=101 name=?Rotate@Coord2D@@QAEAAV1@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x0000397B size=64 name=?Rotate@Coord2D@@QAEAAV1@MM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::Rotate(float sinAngle, float cosAngle)
+{
+	float newX = x * cosAngle - y * sinAngle;
+	y = y * cosAngle + x * sinAngle;
+	x = newX;
+	return *this;
+}
 // FUNCTION: BFME2 0x000039BB size=80 name=?Rotate@Coord2D@@QAEAAV1@ABV1@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00003A0B size=67 name=?Rotate@Coord2D@@QAEAAV1@AAV1@MM@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::Rotate(Coord2D &from, float sinAngle, float cosAngle)
+{
+	x = from.x * cosAngle - from.y * sinAngle;
+	y = from.y * cosAngle + from.x * sinAngle;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003A4E size=23 name=?SetXAxis@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::SetXAxis()
+{
+	x = 1.0f;
+	y = 0.0f;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003A65 size=23 name=?SetYAxis@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::SetYAxis()
+{
+	x = 0.0f;
+	y = 1.0f;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003A7C size=20 name=?SetMinVect@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::SetMinVect()
+{
+	x = y = -FLT_MAX;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003A90 size=20 name=?SetMaxVect@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::SetMaxVect()
+{
+	x = y = FLT_MAX;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003AA4 size=15 name=?SetZero@Coord2D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord2D &Coord2D::SetZero()
+{
+	x = y = 0.0f;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003C42 size=27 name=??DCoord3D@@QBEMABUCoord3DBase@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+float Coord3D::operator*(const Coord3DBase &that) const
+{
+	return x * that.x + y * that.y + z * that.z;
+}
 // FUNCTION: BFME2 0x00003C70 size=97 name=?CrossProduct@Coord3D@@QAEAAV1@ABUCoord3DBase@@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 // FUNCTION: BFME2 0x00003D04 size=55 name=?Add@Coord3D@@QAEAAV1@ABUCoord3DBase@@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::Add(const Coord3DBase &a, const Coord3DBase &b)
+{
+	x = a.x + b.x;
+	y = a.y + b.y;
+	z = a.z + b.z;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003D3B size=55 name=?Sub@Coord3D@@QAEAAV1@ABUCoord3DBase@@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::Sub(const Coord3DBase &a, const Coord3DBase &b)
+{
+	x = a.x - b.x;
+	y = a.y - b.y;
+	z = a.z - b.z;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003D72 size=51 name=?Scale@Coord3D@@QAEAAV1@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::Scale(float s)
+{
+	x *= s;
+	y *= s;
+	z *= s;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003DA5 size=55 name=?Scale@Coord3D@@QAEAAV1@ABUCoord3DBase@@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::Scale(const Coord3DBase &a, float s)
+{
+	x = a.x * s;
+	y = a.y * s;
+	z = a.z * s;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003DDC size=40 name=?Negate@Coord3D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::Negate()
+{
+	x = -x;
+	y = -y;
+	z = -z;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003E04 size=40 name=?Add2D@Coord3D@@QAEAAV1@ABUCoord3DBase@@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::Add2D(const Coord3DBase &a, const Coord3DBase &b)
+{
+	x = a.x + b.x;
+	y = a.y + b.y;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003E2C size=40 name=?Sub2D@Coord3D@@QAEAAV1@ABUCoord3DBase@@0@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::Sub2D(const Coord3DBase &a, const Coord3DBase &b)
+{
+	x = a.x - b.x;
+	y = a.y - b.y;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003E54 size=39 name=?Scale2D@Coord3D@@QAEAAV1@ABUCoord3DBase@@M@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::Scale2D(const Coord3DBase &a, float s)
+{
+	x = a.x * s;
+	y = a.y * s;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003E7B size=46 name=?Add@Coord3D@@QAEAAV1@ABVCoord2D@@ABUCoord3DBase@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::Add(const Coord2D &a, const Coord3DBase &b)
+{
+	x = a.x + b.x;
+	y = a.y + b.y;
+	z = b.z;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003EA9 size=46 name=?Add@Coord3D@@QAEAAV1@ABUCoord3DBase@@ABVCoord2D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::Add(const Coord3DBase &a, const Coord2D &b)
+{
+	x = a.x + b.x;
+	y = a.y + b.y;
+	z = a.z;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003ED7 size=53 name=?Sub@Coord3D@@QAEAAV1@ABVCoord2D@@ABUCoord3DBase@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::Sub(const Coord2D &a, const Coord3DBase &b)
+{
+	x = a.x - b.x;
+	y = a.y - b.y;
+	z = -b.z;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003F0C size=46 name=?Sub@Coord3D@@QAEAAV1@ABUCoord3DBase@@ABVCoord2D@@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::Sub(const Coord3DBase &a, const Coord2D &b)
+{
+	x = a.x - b.x;
+	y = a.y - b.y;
+	z = a.z;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003F54 size=28 name=?SetXAxis@Coord3D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::SetXAxis()
+{
+	x = 1.0f;
+	y = 0.0f;
+	z = 0.0f;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003F70 size=28 name=?SetYAxis@Coord3D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::SetYAxis()
+{
+	x = 0.0f;
+	y = 1.0f;
+	z = 0.0f;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003F8C size=28 name=?SetZAxis@Coord3D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::SetZAxis()
+{
+	x = 0.0f;
+	y = 0.0f;
+	z = 1.0f;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003FA8 size=25 name=?SetMinVect@Coord3D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::SetMinVect()
+{
+	x = y = z = -FLT_MAX;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003FC1 size=25 name=?SetMaxVect@Coord3D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::SetMaxVect()
+{
+	x = y = z = FLT_MAX;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003FDA size=20 name=?SetZero@Coord3D@@QAEAAV1@XZ evidence=N:ledger tier=B hypothesis:mm1-gap-unit
+Coord3D &Coord3D::SetZero()
+{
+	x = y = z = 0.0f;
+	return *this;
+}
 // FUNCTION: BFME2 0x00003FEE size=46 name=??G@YA?AVCoord3D@@V0@@Z evidence=N:ledger tier=B hypothesis:mm1-gap-unit
 Coord3D operator-(Coord3D v)
 {

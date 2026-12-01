@@ -23,6 +23,17 @@ public:
 	void normalize();	// 0x0000378A (AISkirmishPlayer::computeSuperweaponTarget 0x004EFDDC)
 	float length() const;	// 0x00003755 (?length@Coord2D@@QBEMXZ, out of line: Coord2D::toAngle 0x00005923 calls it)
 	float toAngle() const;	// 0x00005923 (StructureToppleUpdate::beginStructureTopple 0x004A5C8C, applyCrushingDamage 0x004A5EAC)
+	// Out of line in retail; the mutators return *this.
+	bool IsExactlyEqualTo(const Coord2D &that) const;
+	Coord2D &operator/=(float s);
+	Coord2D &Negate();
+	Coord2D &Rotate(float sinAngle, float cosAngle);
+	Coord2D &Rotate(Coord2D &from, float sinAngle, float cosAngle);
+	Coord2D &SetXAxis();
+	Coord2D &SetYAxis();
+	Coord2D &SetMinVect();
+	Coord2D &SetMaxVect();
+	Coord2D &SetZero();
 
 	float x;	// 0x0
 	float y;	// 0x4
