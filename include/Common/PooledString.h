@@ -72,6 +72,7 @@ public:
 	StringEntry *m_entry;										// +0
 private:
 	static StringEntry m_null;
+	unsigned int getHash(const char *str, int length) const;	// case-blind: lower-cases each char
 	void setString(const char *text);
 };
 // SIZE 0x4
