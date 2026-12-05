@@ -59,6 +59,8 @@ public:
     AptValue *Lookup(const EAStringC &key);
     void Unset(const EAStringC *const key);
     static void UnsetAt(void *pHashItem);
+    void Unset__Proto__();
+    void UnsetPrototype();
 
     int mnTotalSize;             // 0x0
     AptHashItem *mpData;         // 0x4
