@@ -22,6 +22,7 @@ public:
 	static bool isVerified();
 private:
 	static void *s_protectedData;		// VA 0x00DFE724 (?s_protectedData@CopyProtect@@0PAXA): the launcher's mapped message
+	static int s_verified;				// -1 until the first setVerified, then 0 or 1
 };
 
 #endif
