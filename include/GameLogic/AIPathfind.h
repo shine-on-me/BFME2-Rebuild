@@ -393,7 +393,7 @@ public:
 	Path * GetAircraftPath(const Object *, const Coord3D *);	// 0x002f3971 N:ledger
 	Bool isViewBlockedByObstacle(const Object *, const Object *);	// 0x002f3b6b N:ledger
 	Bool isAttackViewBlockedByObstacle(const Object *, const Coord3D *);	// 0x002f3b9c N:ledger
-	Bool AdjustTargetDestination(Object *, Int, Int, Int, const Coord3D *);	// 0x002f3bb3 N:ledger
+	Bool AdjustTargetDestination(Object *obj, Object *target, const Coord3D *targetPos, Weapon *weapon, Coord3D *dest);	// N:ledger
 	Bool MoveAllies(Object *, Path *, Bool);	// 0x002f3c09 N:ledger
 	void AddToOpenList(PathfindCell *);	// 0x002f436f N:ledger
 	Bool QuickDoesPathExistToStructure(Object *, const Coord3D *, Object *, Int);	// 0x002f4b33 N:ledger

@@ -29,6 +29,9 @@
 #include "Common/GlobalData.h"
 #include "Common/DisabledTypes.h"
 #include "GameLogic/AI.h"
+#include "GameLogic/AIPathfind.h"
+#include "Common/Region3D.h"
+#include "Lib/trig.h"
 #include "GameLogic/Module/AIUpdate.h"
 #include "GameLogic/Module/ContainModule.h"
 #include "Common/Player.h"
@@ -287,6 +290,21 @@ Int Weapon::rva002C9504() const
 }
 
 // FUNCTION: BFME2 0x002C950B size=115 name=?clipToTerrainExtent@@YAXAAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+static const Real PATHFIND_CELL_SIZE_F = 10.0f;
+
+static void clipToTerrainExtent(Coord3D &approachTargetPos)
+{
+	Region3D bounds;
+	TheTerrainLogic->activeBoundaryExtent(&bounds);
+	if (approachTargetPos.x < bounds.lo.x + PATHFIND_CELL_SIZE_F)
+		approachTargetPos.x = bounds.lo.x + PATHFIND_CELL_SIZE_F;
+	if (approachTargetPos.y < bounds.lo.y + PATHFIND_CELL_SIZE_F)
+		approachTargetPos.y = bounds.lo.y + PATHFIND_CELL_SIZE_F;
+	if (approachTargetPos.x > bounds.hi.x - PATHFIND_CELL_SIZE_F)
+		approachTargetPos.x = bounds.hi.x - PATHFIND_CELL_SIZE_F;
+	if (approachTargetPos.y > bounds.hi.y - PATHFIND_CELL_SIZE_F)
+		approachTargetPos.y = bounds.hi.y - PATHFIND_CELL_SIZE_F;
+}
 
 // FUNCTION: BFME2 0x002C957E size=8 name=?rva002C957E@Weapon@@QBEMXZ evidence=?:placeholder tier=A
 Real Weapon::rva002C957E() const
@@ -797,6 +815,138 @@ void WeaponStore::postProcessLoad()
 // FUNCTION: BFME2 0x002CAE6C size=55 name=?rva002CAE6C@Rva002CCD56@@QAE_NXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x002CAEA3 size=1070 name=?computeApproachTarget@Weapon@@QBE_NPBVObject@@0PBVCoord3D@@MAAU3@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Weapon::computeApproachTarget(const Object *source, const Object *victim, const Coord3D *pos, Real angle,
+	Coord3D &approachTargetPos) const
+{
+	const Coord3D *targetPos;
+	Coord3D dir;
+	if (victim != NULL)
+	{
+		targetPos = victim->getPosition();
+		dir = victim->rva00265514(source);
+	}
+	else if (pos != NULL)
+	{
+		targetPos = pos;
+		dir = source->Get2DBorderVectorTo(pos);
+		// Flip the vector to get from source to pos.
+		dir.x = -dir.x;
+		dir.y = -dir.y;
+		dir.z = -dir.z;
+	}
+	else
+	{
+		approachTargetPos.zero();
+		return false;
+	}
+
+	Real dist = dir.length();
+	Real minAttackRange = m_template->getMinimumAttackRange();
+	if (minAttackRange > PATHFIND_CELL_SIZE_F && dist < minAttackRange)
+	{
+		// Too close: back away from the target.
+		Coord3D srcPos = *source->getPosition();
+		dir.x = srcPos.x - targetPos->x;
+		dir.y = srcPos.y - targetPos->y;
+		dir.z = srcPos.z - targetPos->z;
+		dir.normalize();
+
+		// Airborne and too close: head for the opposite side, but don't do a 180 degree turn.
+		if (source->isAboveTerrain())
+		{
+			Real awayX = -dir.x;
+			Real awayY = -dir.y;
+			Real awayAngle = atan2(awayY, awayX);
+			Real relAngle = source->getOrientation() - awayAngle;
+			if (relAngle > 2 * WEAPON_PI)
+				relAngle -= 2 * WEAPON_PI;
+			if (relAngle < -2 * WEAPON_PI)
+				relAngle += 2 * WEAPON_PI;
+			if (fabs(relAngle) < WEAPON_PI / 2)
+			{
+				dir.x = awayX;
+				dir.y = awayY;
+				dir.z = -dir.z;
+			}
+		}
+
+		if (angle != 0.0f)
+		{
+			Real dirAngle = atan2(dir.y, dir.x);
+			dir.x = Cos(dirAngle + angle);
+			dir.y = Sin(dirAngle + angle);
+		}
+
+		// Halfway between the min and max range, shrunk until the height-adjusted range reaches it.
+		Real attackRange = (rva002C9BC3(source, targetPos) + minAttackRange) * 0.5f;
+		for (Int i = 0; i < 10; ++i)
+		{
+			if (victim != NULL)
+				attackRange += victim->m_geometryInfo.m_minorRadius;
+			attackRange += source->m_geometryInfo.m_minorRadius;
+			Real maxRange = rva002C9B80(source, -(attackRange * dir.z));
+			if (attackRange > maxRange)
+				attackRange = maxRange;
+			else
+				break;
+		}
+		approachTargetPos.x = attackRange * dir.x + targetPos->x;
+		approachTargetPos.y = attackRange * dir.y + targetPos->y;
+		approachTargetPos.z = attackRange * dir.z + targetPos->z;
+		clipToTerrainExtent(approachTargetPos);
+		return false;
+	}
+
+	const Real FUDGE = 0.001f;
+	if (dist < FUDGE)
+	{
+		approachTargetPos = *source->getPosition();
+		return true;
+	}
+
+	Real invDist = 1.0f / dist;
+	dir.x *= invDist;
+	dir.y *= invDist;
+	dir.z *= invDist;
+
+	if (angle != 0.0f)
+	{
+		Real dirAngle = atan2(dir.y, dir.x);
+		dir.x = Cos(dirAngle + angle);
+		dir.y = Sin(dirAngle + angle);
+	}
+
+	// A spot along the line between us, in range of our weapon.
+	const Real ATTACK_RANGE_APPROACH_FUDGE = 0.9f;
+	Real attackRange = rva002C9BC3(source, targetPos) * ATTACK_RANGE_APPROACH_FUDGE;
+	if (dir.z != 0.0f)
+	{
+		Bool inRange = false;
+		for (Int i = 0; !inRange && i < 10; ++i)
+		{
+			Real maxRange = rva002C9B80(source, -(attackRange * dir.z));
+			if (attackRange > maxRange)
+			{
+				attackRange = maxRange * ATTACK_RANGE_APPROACH_FUDGE;
+				inRange = false;
+			}
+			else
+				inRange = true;
+		}
+	}
+	approachTargetPos.x = attackRange * dir.x + targetPos->x;
+	approachTargetPos.y = attackRange * dir.y + targetPos->y;
+	approachTargetPos.z = attackRange * dir.z + targetPos->z;
+
+	AIUpdateInterface *ai = source->getAI();
+	if (ai != NULL && ai->isAircraftThatAdjustsDestination())
+	{
+		// Adjust the target so that we are not stacked atop another aircraft.
+		TheAI->pathfinder()->AdjustTargetDestination(const_cast<Object *>(source), const_cast<Object *>(victim), pos,
+			const_cast<Weapon *>(this), &approachTargetPos);
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002CB2D1 size=139 name=?isSourceObjectWithGoalPositionWithinAttackRange@Weapon@@QBE_NPBVObject@@PBVCoord3D@@01@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
 Bool Weapon::isSourceObjectWithGoalPositionWithinAttackRange(const Object *source, const Coord3D *goal, const Object *victim,
