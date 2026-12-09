@@ -746,6 +746,25 @@ bool Team::someInsideSomeOutside(PolygonTrigger *trigger, unsigned int whichToCo
 }
 
 // FUNCTION: BFME2 0x0039E5B9 size=167 name=?rva0039E5B9@Team@@QAEXPAVCoord3D@@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+void Team::rva0039E5B9(Coord3D *result)
+{
+	// The average position of every member.
+	Coord3D sum(0.0f, 0.0f, 0.0f);
+	Int count = 0;
+	for (DLINK_ITERATOR<Object> iter = iterate_TeamMemberList(); !iter.done(); iter.advance())
+	{
+		const Coord3D *pos = iter.cur()->getPosition();
+		sum.x += pos->x;
+		sum.y += pos->y;
+		sum.z += pos->z;
+		++count;
+	}
+	Real scale = 1.0f / (Real)count;
+	sum.x *= scale;
+	sum.y *= scale;
+	sum.z *= scale;
+	*result = sum;
+}
 
 // FUNCTION: BFME2 0x0039E660 size=113 name=?transferUnitsTo@Team@@QAEXPAV1@@Z evidence=N:ledger tier=A
 void Team::transferUnitsTo(Team *newTeam)
