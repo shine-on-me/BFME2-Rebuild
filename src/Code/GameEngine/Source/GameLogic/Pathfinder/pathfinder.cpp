@@ -28,6 +28,8 @@
 #include "Common/GlobalData.h"
 #include "Common/CRCDebug.h"
 #include "GameLogic/DockingDesyncLog.h"
+#include "GameLogic/PartitionManager.h"
+#include "GameLogic/PartitionFilterAcceptByKindOf.h"
 
 extern Bool ClipLine2D(ICoord2D *p1, ICoord2D *p2, ICoord2D *c1, ICoord2D *c2, IRegion2D *clipRegion);
 
@@ -38,6 +40,8 @@ inline UnsignedInt validLocomotorSurfacesForCellType(UnsignedInt type) { return 
 
 // The Pathfinder block's INI field table.
 extern const FieldParse PathfinderFieldParse[];
+
+extern KindOfMaskType KINDOFMASK_NONE;
 
 // The wall layers ClassifyWall hands out: the pathfinder keeps one height per wall layer.
 enum { MAX_WALL_LAYERS = 64 };
@@ -658,6 +662,33 @@ Coord3D cellToWorld(Bool centerInCell, Int cellX, Int cellY, PathfindLayerEnum l
 }
 
 // FUNCTION: BFME2 0x002E7A62 size=160 name=?ComputeNormalRadialOffset@@YAXABVCoord3D@@AAU1@0PAVObject@@M@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+// Places insert radius away from obj's position, on the side of the from-to line the object lies on.
+static void ComputeNormalRadialOffset(const Coord3D &from, Coord3D &insert, const Coord3D &to, Object *obj, Real radius) throw()
+{
+	Real dx = to.x - from.x;
+	Real dy = to.y - from.y;
+	Coord3D objPos = *obj->getPosition();
+	Real objDx = objPos.x - from.x;
+	Real objDy = objPos.y - from.y;
+	Real crossProduct = dx * objDy - dy * objDx;
+
+	Coord3D fromToNormal;
+	fromToNormal.z = 0.0f;
+	if (crossProduct > 0.0f)
+	{
+		fromToNormal.x = dy;
+		fromToNormal.y = -dx;
+	}
+	else
+	{
+		fromToNormal.x = -dy;
+		fromToNormal.y = dx;
+	}
+	fromToNormal.normalize();
+	insert = *obj->getPosition();
+	insert.x += fromToNormal.x * radius;
+	insert.y += fromToNormal.y * radius;
+}
 
 // FUNCTION: BFME2 0x002E7B02 size=39 name=??0Rva002E7B02@@QAE@HHABU_Rva002E7B02Cell@@@Z evidence=?:placeholder tier=A
 GroundPathPositionStruct::GroundPathPositionStruct(Pathfinder *pathfinder, Int pathDiameter, const Coord3D &pos) :
@@ -959,6 +990,26 @@ Int getCellDiameter(const Object *obj)
 }
 
 // FUNCTION: BFME2 0x002E9BE5 size=292 name=?CircleClipsTallBuilding@Pathfinder@@QAE_NPBVCoord3D@@0MIPAU2@@Z evidence=X:retail PE exports class Coord3D: ??0Matrix4D@@QAE@ABVCoord3D@@@Z tier=A
+Bool Pathfinder::CircleClipsTallBuilding(const Coord3D *from, const Coord3D *to, Real circleRadius, UnsignedInt ignoreBuilding, Coord3D *adjustTo)
+{
+	Object *tallBuilding = ThePartitionManager->getClosestObject(to, circleRadius, FROM_CENTER_2D,
+		&PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_AIRCRAFT_PATH_AROUND), KINDOFMASK_NONE));
+	if (tallBuilding)
+	{
+		Real radius = tallBuilding->getGeometryInfo()->getMajorRadius() + 2 * 10.0f;
+		ComputeNormalRadialOffset(*from, *adjustTo, *to, tallBuilding, circleRadius + radius);
+		Object *otherTallBuilding = ThePartitionManager->getClosestObject(adjustTo, circleRadius, FROM_CENTER_2D,
+			&PartitionFilterAcceptByKindOf(KindOfMaskType(KindOfMaskType::kInit, KINDOF_AIRCRAFT_PATH_AROUND), KINDOFMASK_NONE));
+		if (otherTallBuilding && otherTallBuilding != tallBuilding)
+		{
+			radius = otherTallBuilding->getGeometryInfo()->getMajorRadius() + 2 * 10.0f;
+			Coord3D tmpTo = *adjustTo;
+			ComputeNormalRadialOffset(*from, *adjustTo, tmpTo, otherTallBuilding, circleRadius + radius);
+		}
+		return true;
+	}
+	return false;
+}
 
 // FUNCTION: BFME2 0x002E9D09 size=414 name=?rva002E9D09@Rva002E9D09@@QAEHPAVObject@@HH@Z evidence=?:placeholder tier=A
 
