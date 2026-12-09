@@ -7,11 +7,14 @@
 
 #include "GameLogic/Module/ModuleData.h"
 
+class INI;
 class MultiIniFieldParse;
 class DeletionUpdateModuleData : public ModuleData
 {
 public:
+	DeletionUpdateModuleData() : m_minFrames(0), m_maxFrames(0) {}
 	static void buildFieldParse(MultiIniFieldParse &parse);
+	static ModuleData *friend_newModuleData(INI *ini);
 	UnsignedInt m_minFrames;	// +0x08
 	UnsignedInt m_maxFrames;	// +0x0C
 };
