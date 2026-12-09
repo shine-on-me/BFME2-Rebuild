@@ -3,6 +3,19 @@
 #include "Common/UnicodeString.h"
 #include "GameClient/AptCallbackAdders.h"
 
+// The amount label and the tooltip label of one region bonus type.
+struct RegionBonusPair
+{
+	const char *format;
+	const char *tooltip;
+};
+
+struct RegionBonusEntry
+{
+	int type;
+	RegionBonusPair labels;
+};
+
 namespace StrategicHUD
 {
 // The territory panel of the region details screen. The public object only
@@ -27,6 +40,8 @@ public:
 
 	void SetTerritoryName(const UnicodeString &name);
 	void SetTerritoryDescription(const UnicodeString &description);
+	void rva005F1999(int type, int value);
+	void rva005F1A2D();
 
 private:
 	unsigned int m_level;                  // +0x00
