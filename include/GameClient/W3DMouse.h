@@ -30,6 +30,7 @@ private:
 	void freeD3DAssets();
 	void freePolygonAssets();
 	void freeW3DAssets();
+	bool releaseD3DCursorTextures(MouseCursor cursor);
 
 	// One texture handle per cursor and animation frame, shared by every W3DMouse.
 	static BfmeResetTextureRef cursorTextures[NUM_MOUSE_CURSORS][MAX_2D_CURSOR_ANIM_FRAMES];
