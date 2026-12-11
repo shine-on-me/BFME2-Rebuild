@@ -45,6 +45,9 @@ extern void (__stdcall *bfmeData00DEDBDC)(void *, const unsigned short *);
 extern void (*bfmeData00DEDBE0)(void);
 extern void *bfmeData00DEDBE4;
 
+// Set while only light-emitting materials should draw; Draw skips the rest.
+extern bool bfmeOnlyEmissiveDraws;
+
 extern "C" __declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void *, unsigned long);
 extern "C" __declspec(dllimport) int __stdcall ReleaseMutex(void *);
 
@@ -84,6 +87,7 @@ static DynamicVectorClass<StringClass> _RenderDeviceNameTable;
 // Hypothesis rules: hypothesis:K, hypothesis:init-votes, hypothesis:padding
 // DXWrapper's statics, defined here in retail address order (the standalone link lists every one as unresolved).
 // .data 0x00DB5FD0..E0, initial values from game.dat:
+bool DX8Wrapper_IsWindowed = true;					// 0x00DB5FCC
 bool DXWrapper::_EnableTriangleDraw = true;								// 0x00DB5FCD (game.dat: 1)
 int DXWrapper::CurRenderDevice = -1;										// 0x00DB5FD0
 int DXWrapper::ResolutionWidth = 640;										// 0x00DB5FD4
@@ -99,7 +103,6 @@ unsigned DXWrapper::TextureStageStates[MAX_TEXTURE_STAGES][32] = { 0 };	// 0x00D
 unsigned DXWrapper::RenderStates[256] = { 0 };								// 0x00DED5F8
 float DXWrapper::ZFar = 0.0f;												// 0x00DED9F8
 bool DXWrapper::IsInitted = false;										// 0x00DEDA04
-bool DX8Wrapper_IsWindowed = true;					// 0x00DB5FCC
 bool DXWrapper::IsWindowed = false;										// 0x00DEDA06
 LightEnvironmentClass *DXWrapper::Light_Environment = 0;					// 0x00DEDA14
 bool DXWrapper::FogEnable = false;										// 0x00DEDA21
@@ -1666,6 +1669,73 @@ bool DXWrapper::Find_Z_Mode(D3DFORMAT colorbuffer, D3DFORMAT backbuffer, D3DFORM
 }
 
 // FUNCTION: BFME2 0x001203C0 size=452 name=?Draw@DXWrapper@@CAXIIIII_N@Z evidence=N:ledger tier=A
+void DXWrapper::Draw(unsigned primitive_type, unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count, bool indexed)
+{
+	if (DrawPolygonLowBoundLimit && DrawPolygonLowBoundLimit >= polygon_count) return;
+
+	if (bfmeOnlyEmissiveDraws) {
+		if (!render_state.material) return;
+		Vector3 emissive;
+		render_state.material->Get_Emissive(&emissive);
+		if (emissive.X < 0.1f && emissive.Y < 0.1f && emissive.Z < 0.1f) return;
+	}
+
+	Apply_Render_State_Changes();
+
+	// Debug feature to disable triangle drawing.
+	if (!_Is_Triangle_Draw_Enabled()) return;
+
+	if (WW3D::Is_Snapshot_Activated()) {
+		unsigned long passes = 0;
+		D3DDevice->ValidateDevice(&passes);
+	}
+
+	if (vertex_count < 3) {
+		min_vertex_index = 0;
+		switch (render_state.vertex_buffer_types[0]) {
+		case BUFFER_TYPE_DX8:
+		case BUFFER_TYPE_SORTING:
+			vertex_count = render_state.vertex_buffers[0]->Get_Vertex_Count() - render_state.index_base_offset - render_state.vba_offset - min_vertex_index;
+			break;
+		case BUFFER_TYPE_DYNAMIC_DX8:
+		case BUFFER_TYPE_DYNAMIC_SORTING:
+			vertex_count = render_state.vba_count;
+			break;
+		}
+	}
+
+	if (!indexed) {
+		Debug_Statistics::Record_DX8_Polys_And_Vertices(polygon_count, vertex_count, render_state.shader);
+		draw_calls++;
+		D3DDevice->DrawPrimitive((D3DPRIMITIVETYPE)primitive_type, render_state.vba_offset + min_vertex_index, polygon_count);
+		number_of_DX8_calls++;
+		return;
+	}
+
+	switch (render_state.vertex_buffer_types[0]) {
+	case BUFFER_TYPE_DX8:
+	case BUFFER_TYPE_DYNAMIC_DX8:
+		switch (render_state.index_buffer_type) {
+		case BUFFER_TYPE_DX8:
+		case BUFFER_TYPE_DYNAMIC_DX8:
+			Debug_Statistics::Record_DX8_Polys_And_Vertices(polygon_count, vertex_count, render_state.shader);
+			draw_calls++;
+			D3DDevice->DrawIndexedPrimitive((D3DPRIMITIVETYPE)primitive_type, render_state.vba_offset + render_state.index_base_offset, min_vertex_index, vertex_count, start_index + render_state.iba_offset, polygon_count);
+			number_of_DX8_calls++;
+			break;
+		}
+		break;
+	case BUFFER_TYPE_SORTING:
+	case BUFFER_TYPE_DYNAMIC_SORTING:
+		switch (render_state.index_buffer_type) {
+		case BUFFER_TYPE_SORTING:
+		case BUFFER_TYPE_DYNAMIC_SORTING:
+			Draw_Sorting_IB_VB(primitive_type, start_index, polygon_count, min_vertex_index, vertex_count);
+			break;
+		}
+		break;
+	}
+}
 
 // FUNCTION: BFME2 0x001205B0 size=111 name=?Draw_Triangles@DXWrapper@@SAXIIIII@Z evidence=N:ledger tier=A
 void DXWrapper::Draw_Triangles(unsigned buffer_type, unsigned start_index, unsigned polygon_count, unsigned min_vertex_index, unsigned vertex_count)
