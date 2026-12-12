@@ -502,6 +502,37 @@ void AptOnlineCustomMatch::OnBttnCancel(int)
 // FUNCTION: BFME2 0x0059FC9F size=155 name=?rva0059FC9F@Rva0059FC9F@@QAEHXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x0059FD3A size=241 name=?PopulateLobbyComboBox@AptOnlineCustomMatch@@QAEXXZ evidence=N:ledger tier=A
+void AptOnlineCustomMatch::PopulateLobbyComboBox()
+{
+	GameWindow *lb = m_lobbies;
+	if (lb == NULL)
+		return;
+
+	GadgetComboBoxReset(lb);
+	Int indexToSelect = -1;
+	GroupRoomMap::iterator iter;
+
+	for (iter = TheGameSpyInfo->getGroupRoomList()->begin(); iter != TheGameSpyInfo->getGroupRoomList()->end(); ++iter)
+	{
+		GameSpyGroupRoom room = iter->second;
+		if (room.m_groupID != TheGameSpyConfig->getQMChannel() && room.m_roomType == 1)
+		{
+			if (room.m_groupID == TheGameSpyInfo->getCurrentGroupRoom())
+			{
+				Int selected = GadgetComboBoxAddEntry(lb, room.m_translatedName, GameSpyColor[2]);
+				GadgetComboBoxSetItemData(lb, selected, static_cast<char *>(0) + room.m_groupID);
+				indexToSelect = selected;
+			}
+			else
+			{
+				Int selected = GadgetComboBoxAddEntry(lb, room.m_translatedName, GameSpyColor[2]);
+				GadgetComboBoxSetItemData(lb, selected, static_cast<char *>(0) + room.m_groupID);
+			}
+		}
+	}
+
+	GadgetComboBoxSetSelectedPos(lb, indexToSelect, false);
+}
 
 // FUNCTION: BFME2 0x0059FE2B size=370 name=?handleSlashCommands@AptOnlineCustomMatch@@QAE_NVUnicodeString@@@Z evidence=N:ledger tier=A
 
