@@ -7,6 +7,8 @@
 // Hypothesis rules: hypothesis:K
 
 #include "GameClient/BannerSlotTable.h"
+#include "GameClient/BannerUI.h"
+#include "GameClient/AptPlayer.h"
 
 // FUNCTION: BFME2 0x00215E6F size=24 name=?rva00215E6F@Rva00215E6F@@QAEXPAI@Z evidence=?:placeholder tier=B hypothesis:K
 void BannerSlotTable::operator()(Entry &entry)
@@ -31,9 +33,7 @@ unsigned int BannerSlotTable::findFreeSlot() const
 
 // FUNCTION: BFME2 0x00215EA4 size=45 name=?GetStateString@BannerUI@@YAPBDH@Z evidence=N:ledger tier=A
 // Maps the banner state (0..3) to its name suffix; any other state has no name.
-namespace BannerUI
-{
-const char *GetStateString(int state)
+const char *BannerUI::GetStateString(int state)
 {
 	switch (state) {
 	case 0:
@@ -47,7 +47,6 @@ const char *GetStateString(int state)
 	default:
 		return 0;
 	}
-}
 }
 
 // FUNCTION: BFME2 0x00215ED1 size=27 name=?Rva00215ED1@@YAHH@Z evidence=?:placeholder tier=A
@@ -95,8 +94,28 @@ const char *GetStateString(int state)
 // FUNCTION: BFME2 0x00216AF6 size=73 name=?clear@Rva00216AF6@@QAEXXZ evidence=?:placeholder tier=A
 
 // FUNCTION: BFME2 0x00216B3F size=65 name=?Hide@BannerUI@@QAEX_N@Z evidence=N:ledger tier=A
+void BannerUI::Hide(bool hide)
+{
+	if (g_bfmeAptWindowManager == NULL) {
+		return;
+	}
+	m_hidden = hide;
+	if (hide) {
+		g_bfmeAptWindowManager->HideLevel(m_aptLevel);
+		m_banners.clear();
+		m_movieLoaded = false;
+	} else {
+		g_bfmeAptWindowManager->ShowLevel(m_aptLevel);
+	}
+}
 
 // FUNCTION: BFME2 0x00216D2D size=47 name=?reset@BannerUI@@QAEXXZ evidence=N:ledger tier=A
+void BannerUI::reset()
+{
+	Hide(true);
+	m_banners.clear();
+	std::fill(m_slotXOffset, m_slotXOffset + 2, 0.0f);
+}
 
 // FUNCTION: BFME2 0x00216DBC size=383 name=?CreateBanner@BannerUI@@QAEHH@Z evidence=N:ledger tier=A
 
