@@ -46,6 +46,9 @@
 #include "Common/Player.h"
 #include "GameLogic/Module/SpecialPowerModule.h"
 #include "GameLogic/AICommandParms.h"
+#include "Common/CreateMask.h"
+#include "Common/ThingFactory.h"
+#include "GameLogic/ExperienceTracker.h"
 #include "Common/MiscAudio.h"
 #include "Common/BitFlags.h"
 #include "Common/RGBColor.h"
@@ -887,6 +890,39 @@ bool SpecialAbilityUpdate::continuePreparation()
 }
 
 // FUNCTION: BFME2 0x0044FEB6 size=183 name=?rva0044FEB6@SpecialAbilityUpdate@@QAEPAVObject@@XZ evidence=?:placeholder
+Object *SpecialAbilityUpdate::rva0044FEB6()
+{
+	const SpecialAbilityUpdateModuleData *data = (const SpecialAbilityUpdateModuleData *)getModuleData();
+	Object *specialObject = NULL;
+
+	if (m_specialObjectEntries == data->m_maxSpecialObjects)
+	{
+		// Persistent objects are never recycled once the limit is reached.
+		if (data->m_specialObjectsPersistent)
+			return NULL;
+		killSpecialObjects();
+	}
+
+	const ThingTemplate *thingTemplate = TheThingFactory->findTemplate(data->m_specialObjectName);
+	if (thingTemplate)
+	{
+		CreateMask mask;
+		memset(&mask, 0, sizeof(mask));
+		specialObject = TheThingFactory->newObject(thingTemplate, getObject()->getTeam(), &mask, INVALID_ID);
+		if (specialObject)
+		{
+			m_specialObjectIDList.push_back(specialObject->getID());
+			m_specialObjectEntries++;
+			specialObject->setPosition(getObject()->getPosition());
+
+			// Experience from the special object goes to its creator.
+			ExperienceTracker *xpTracker = specialObject->getExperienceTracker();
+			if (xpTracker)
+				xpTracker->setExperienceSink(getObject()->getID());
+		}
+	}
+	return specialObject;
+}
 
 // FUNCTION: BFME2 0x0044FF6D size=108 name=?aiMoveToPositionSA@AICommandInterface@@QAEXPBUCoord3D@@H@Z evidence=N:ledger
 void AICommandInterface::aiMoveToPositionSA(Coord3D const *pos, int cmdSource)
