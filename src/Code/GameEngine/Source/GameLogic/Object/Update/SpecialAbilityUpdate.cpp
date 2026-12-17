@@ -892,7 +892,8 @@ bool SpecialAbilityUpdate::continuePreparation()
 // FUNCTION: BFME2 0x0044FEB6 size=183 name=?rva0044FEB6@SpecialAbilityUpdate@@QAEPAVObject@@XZ evidence=?:placeholder
 Object *SpecialAbilityUpdate::rva0044FEB6()
 {
-	const SpecialAbilityUpdateModuleData *data = (const SpecialAbilityUpdateModuleData *)getModuleData();
+	const ModuleData *moduleData = getModuleData();
+	const SpecialAbilityUpdateModuleData *data = static_cast<const SpecialAbilityUpdateModuleData *>(moduleData);
 	Object *specialObject = NULL;
 
 	if (m_specialObjectEntries == data->m_maxSpecialObjects)
